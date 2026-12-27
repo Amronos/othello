@@ -1,19 +1,18 @@
 import { legalMoves, score } from '/othello.js';
 
-const player = localStorage.player ??= crypto.randomUUID();
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
 const resetEl = document.getElementById('reset');
 const name = (color) => color[0].toUpperCase() + color.slice(1);
 
 async function send(action, body = {}) {
-  const res = await fetch(`/${action}`, { method: 'POST', body: JSON.stringify({ player, ...body }) });
+  const res = await fetch(`/${action}`, { method: 'POST', body: JSON.stringify(body) });
   if (!res.ok) statusEl.textContent = await res.text();
 }
 
 function renderPlayer(color, { game, seats }, counts) {
   const el = document.getElementById(color);
-  const mine = seats[color] === player;
+  const mine = seats[color] === 'you';
   el.className = `player${!game.winner && game.turn === color ? ' active' : ''}`;
   el.innerHTML = `
     <span class="chip ${color}"></span>
@@ -35,7 +34,7 @@ function statusText({ game, seats }, counts) {
   if (game.winner === 'draw') return `Draw, ${counts.black}–${counts.white}`;
   if (game.winner) return `${name(game.winner)} wins, ${counts.black}–${counts.white}`;
   const passNote = game.passed ? `${name(game.passed)} has no moves and passes. ` : '';
-  if (seats[game.turn] === player) return `${passNote}Your move (${game.turn})`;
+  if (seats[game.turn] === 'you') return `${passNote}Your move (${game.turn})`;
   if (!seats[game.turn]) return `${passNote}Waiting for someone to sit as ${name(game.turn)}`;
   return `${passNote}Waiting for ${name(game.turn)}…`;
 }
@@ -43,13 +42,13 @@ function statusText({ game, seats }, counts) {
 function render(state) {
   const { game, seats } = state;
   const counts = score(game.board);
-  const myTurn = !game.winner && seats[game.turn] === player;
+  const myTurn = !game.winner && seats[game.turn] === 'you';
   const legal = new Set(myTurn ? legalMoves(game.board, game.turn).map(([r, c]) => `${r},${c}`) : []);
 
   renderPlayer('black', state, counts);
   renderPlayer('white', state, counts);
   statusEl.textContent = statusText(state, counts);
-  resetEl.hidden = !Object.values(seats).includes(player);
+  resetEl.hidden = !Object.values(seats).includes('you');
 
   boardEl.replaceChildren(...game.board.flatMap((line, r) => line.map((disc, c) => {
     const cell = document.createElement('button');
